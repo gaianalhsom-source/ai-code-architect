@@ -1,3 +1,4 @@
-# Copy to .dev.vars for local testing. Never commit real secrets.
-OPENAI_API_KEY=
-OPENAI_MODEL=
+# Copy this file to .dev.vars for local Cloudflare development.
+# Never commit a real API key.
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
