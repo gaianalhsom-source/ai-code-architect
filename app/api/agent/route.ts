@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -12,12 +12,12 @@ Prefer small, reviewable changes and explain risks and verification steps.`;
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.OPENAI_API_KEY;
-    const model = process.env.OPENAI_MODEL;
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
-    if (!apiKey || !model) {
+    if (!apiKey) {
       return NextResponse.json(
-        { error: "Server setup is incomplete. Configure OPENAI_API_KEY and OPENAI_MODEL." },
+        { error: "Gemini is not configured. Add GEMINI_API_KEY to your server environment." },
         { status: 503 }
       );
     }
@@ -40,15 +40,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Prompt is too long (20,000 characters maximum)." }, { status: 413 });
     }
 
-    const client = new OpenAI({ apiKey });
-    const response = await client.responses.create({
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
       model,
-      instructions: systemInstructions,
-      input: prompt,
-      max_output_tokens: 4000
+      contents: prompt,
+      config: {
+        systemInstruction: systemInstructions,
+        maxOutputTokens: 4000,
+        temperature: 0.2
+      }
     });
 
-    return NextResponse.json({ answer: response.output_text });
+    const answer = response.text;
+    if (!answer) {
+      return NextResponse.json({ error: "Gemini returned an empty response. Please try again." }, { status: 502 });
+    }
+
+    return NextResponse.json({ answer, model });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected server error.";
     return NextResponse.json({ error: message }, { status: 500 });
